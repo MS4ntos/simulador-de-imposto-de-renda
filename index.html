@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PrevIR — Simulador de Imposto de Renda</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════
+       HEADER
+  ═══════════════════════════════════════════ -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">💰</div>
+        <span class="logo-text">Prev<em>IR</em></span>
+      </div>
+      <nav class="header-nav">
+        <span class="plan-badge free" id="plan-badge">Plano Gratuito</span>
+        <button class="btn-upgrade" id="btn-upgrade-header" onclick="openPaywall()">
+          ⚡ Upgrade Premium
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════════════════
+       HERO
+  ═══════════════════════════════════════════ -->
+  <section class="hero">
+    <div class="hero-badge">⚡ Cálculo automático</div>
+    <h1>Quanto você vai pagar de <em>Imposto de Renda?</em></h1>
+    <p>Informe seus rendimentos e descubra a previsão de IR para Pessoa Física ou Jurídica — com análise completa por regime tributário.</p>
+
+    <div class="tipo-selector">
+      <button class="tipo-btn active" id="btn-pf" onclick="setTipo('pf')">👤 Pessoa Física</button>
+      <button class="tipo-btn" id="btn-pj" onclick="setTipo('pj')">🏢 Pessoa Jurídica</button>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════
+       MAIN LAYOUT
+  ═══════════════════════════════════════════ -->
+  <main class="main-layout">
+
+    <!-- COLUNA FORMULÁRIO -->
+    <div class="col-form">
+
+      <!-- ── PESSOA FÍSICA ── -->
+      <div class="card show" id="form-pf">
+        <div class="card-title">Dados — Pessoa Física</div>
+
+        <div class="form-group">
+          <label>Frequência de renda</label>
+          <select id="pf-frequencia" onchange="toggleMesesPF()">
+            <option value="anual">Renda bruta anual</option>
+            <option value="mensal">Renda mensal (×12)</option>
+            <option value="meses">Inserir mês a mês</option>
+          </select>
+        </div>
+
+        <div id="pf-renda-simples">
+          <div class="form-group">
+            <label id="pf-renda-label">Renda bruta anual (R$)</label>
+            <div class="input-money">
+              <span>R$</span>
+              <input type="number" id="pf-renda" placeholder="0,00" min="0" oninput="calcIRPF()" />
+            </div>
+          </div>
+        </div>
+
+        <div id="pf-meses-wrap" style="display:none">
+          <label class="section-label">Renda por mês (R$)</label>
+          <div class="meses-grid" id="meses-pf"></div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="card-title">Deduções <span class="optional">opcional</span></div>
+
+        <div class="deducoes-grid">
+          <div class="form-group">
+            <label>Dependentes</label>
+            <input type="number" id="pf-dependentes" placeholder="0" min="0" max="20" oninput="calcIRPF()" />
+          </div>
+          <div class="form-group">
+            <label>INSS pago (R$)</label>
+            <div class="input-money"><span>R$</span>
+              <input type="number" id="pf-inss" placeholder="0,00" min="0" oninput="calcIRPF()" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Saúde (R$)</label>
+            <div class="input-money"><span>R$</span>
+              <input type="number" id="pf-saude" placeholder="0,00" min="0" oninput="calcIRPF()" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Educação (R$)</label>
+            <div class="input-money"><span>R$</span>
+              <input type="number" id="pf-educacao" placeholder="0,00" min="0" oninput="calcIRPF()" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Previdência Privada (R$)</label>
+            <div class="input-money"><span>R$</span>
+              <input type="number" id="pf-previdencia" placeholder="0,00" min="0" oninput="calcIRPF()" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Outras (R$)</label>
+            <div class="input-money"><span>R$</span>
+              <input type="number" id="pf-outras" placeholder="0,00" min="0" oninput="calcIRPF()" />
+            </div>
+          </div>
+        </div>
+
+        <button class="btn-calc" onclick="calcIRPF()">Calcular IR</button>
+        <button class="btn-reset" onclick="resetForm('pf')">Limpar campos</button>
+      </div>
+
+      <!-- ── PESSOA JURÍDICA ── -->
+      <div class="card" id="form-pj">
+        <div class="card-title">Dados — Pessoa Jurídica</div>
+
+        <div class="form-group">
+          <label>Regime tributário</label>
+          <div class="regime-tabs">
+            <button class="regime-tab active" id="tab-simples" onclick="setRegime('simples')">Simples</button>
+            <button class="regime-tab" id="tab-presumido" onclick="setRegime('presumido')">L. Presumido</button>
+            <button class="regime-tab" id="tab-real" onclick="setRegime('real')">L. Real</button>
+          </div>
+        </div>
+
+        <!-- Simples Nacional -->
+        <div id="form-simples">
+          <div class="form-group">
+            <label>Atividade principal</label>
+            <select id="simples-atividade" onchange="calcPJ()">
+              <option value="comercio">Comércio (Anexo I)</option>
+              <option value="industria">Indústria (Anexo II)</option>
+              <option value="servicos3">Serviços — Anexo III</option>
+              <option value="servicos4">Serviços — Anexo IV</option>
+              <option value="servicos5">Serviços — Anexo V (TI, publicidade)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Faturamento bruto anual (R$)</label>
+            <div class="input-money"><span>R$</span>
+              <input type="number" id="simples-faturamento" placeholder="0,00" min="0" oninput="calcPJ()" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Lucro Presumido -->
+        <div id="form-presumido" style="display:none">
+          <div class="form-group">
+            <label>Atividade</label>
+            <select id="presumido-atividade" onchange="calcPJ()">
+              <option value="comercio">Comércio / Indústria (presunção 8%)</option>
+              <option value="transporte">Transporte de cargas (8%)</option>
+              <option value="transporte_p">Transporte de passageiros (16%)</option>
+              <option value="servicos">Serviços em geral (32%)</option>
+              <option value="financeiras">Intermediação / financeiras (32%)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Faturamento bruto anual (R$)</label>
+            <div class="input-money"><span>R$</span>
+              <input type="number" id="presumido-faturamento" placeholder="0,00" min="0" oninput="calcPJ()" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Pró-labore mensal (R$)</label>
+            <div class="input-money"><span>R$</span>
+              <input type="number" id="presumido-prolabore" placeholder="0,00" min="0" oninput="calcPJ()" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Lucro Real -->
+        <div id="form-real" style="display:none">
+          <div class="form-group">
+            <label>Receita bruta anual (R$)</label>
+            <div class="input-money"><span>R$</span>
+              <input type="number" id="real-receita" placeholder="0,00" min="0" oninput="calcPJ()" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Despesas dedutíveis anuais (R$)</label>
+            <div class="input-money"><span>R$</span>
+              <input type="number" id="real-despesas" placeholder="0,00" min="0" oninput="calcPJ()" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Folha de pagamento anual (R$)</label>
+            <div class="input-money"><span>R$</span>
+              <input type="number" id="real-folha" placeholder="0,00" min="0" oninput="calcPJ()" />
+            </div>
+          </div>
+        </div>
+
+        <button class="btn-calc" onclick="calcPJ()">Calcular Tributos</button>
+        <button class="btn-reset" onclick="resetForm('pj')">Limpar campos</button>
+      </div>
+
+      <!-- ═══════════════════════════════════════════
+           SEÇÃO DE DOCUMENTOS (PREMIUM)
+      ═══════════════════════════════════════════ -->
+      <div class="card docs-card" id="docs-section">
+        <div class="docs-header">
+          <div>
+            <div class="card-title">📎 Documentos de Rendimentos</div>
+            <p class="docs-subtitle">Anexe seus documentos para análise automática e preenchimento dos campos.</p>
+          </div>
+          <div class="premium-lock-badge" id="premium-lock-badge">
+            🔒 Premium
+          </div>
+        </div>
+
+        <!-- Tipos de documentos aceitos -->
+        <div class="doc-types-grid" id="doc-types-grid">
+          <div class="doc-type-card" onclick="handleDocClick('holerite')">
+            <div class="doc-type-icon">📄</div>
+            <div class="doc-type-name">Holerite / Contracheque</div>
+            <div class="doc-type-desc">Comprovante de salário mensal</div>
+            <div class="doc-type-lock" id="lock-holerite">🔒</div>
+          </div>
+          <div class="doc-type-card" onclick="handleDocClick('informe')">
+            <div class="doc-type-icon">📊</div>
+            <div class="doc-type-name">Informe de Rendimentos</div>
+            <div class="doc-type-desc">Emitido pelo empregador ou banco</div>
+            <div class="doc-type-lock" id="lock-informe">🔒</div>
+          </div>
+          <div class="doc-type-card" onclick="handleDocClick('medico')">
+            <div class="doc-type-icon">🏥</div>
+            <div class="doc-type-name">Relatório Médico</div>
+            <div class="doc-type-desc">Despesas com saúde dedutíveis</div>
+            <div class="doc-type-lock" id="lock-medico">🔒</div>
+          </div>
+          <div class="doc-type-card" onclick="handleDocClick('educacao')">
+            <div class="doc-type-icon">🎓</div>
+            <div class="doc-type-name">Recibo de Educação</div>
+            <div class="doc-type-desc">Escola, faculdade, cursos</div>
+            <div class="doc-type-lock" id="lock-educacao">🔒</div>
+          </div>
+          <div class="doc-type-card" onclick="handleDocClick('inss')">
+            <div class="doc-type-icon">🛡️</div>
+            <div class="doc-type-name">Extrato INSS / FGTS</div>
+            <div class="doc-type-desc">Contribuições previdenciárias</div>
+            <div class="doc-type-lock" id="lock-inss">🔒</div>
+          </div>
+          <div class="doc-type-card" onclick="handleDocClick('outros')">
+            <div class="doc-type-icon">📁</div>
+            <div class="doc-type-name">Outros Documentos</div>
+            <div class="doc-type-desc">Aluguéis, investimentos, PJ</div>
+            <div class="doc-type-lock" id="lock-outros">🔒</div>
+          </div>
+        </div>
+
+        <!-- Área de drop (visível só se premium) -->
+        <div class="upload-area" id="upload-area" style="display:none">
+          <input type="file" id="file-input" multiple accept=".pdf,.png,.jpg,.jpeg,.xml" onchange="handleFileUpload(event)" />
+          <div class="upload-drop" id="upload-drop"
+            ondragover="event.preventDefault(); this.classList.add('dragover')"
+            ondragleave="this.classList.remove('dragover')"
+            ondrop="handleDrop(event)">
+            <div class="upload-drop-icon">⬆️</div>
+            <p class="upload-drop-text">Arraste arquivos aqui ou <button class="btn-link" onclick="document.getElementById('file-input').click()">selecione do computador</button></p>
+            <p class="upload-drop-hint">PDF, PNG, JPG, XML — até 10 MB por arquivo</p>
+          </div>
+        </div>
+
+        <!-- Lista de arquivos enviados -->
+        <div id="file-list" class="file-list" style="display:none"></div>
+
+        <!-- Paywall overlay nos cards -->
+        <div class="docs-paywall-overlay" id="docs-paywall-overlay" onclick="openPaywall()">
+          <div class="paywall-cta">
+            <div class="paywall-lock">🔒</div>
+            <h3>Recurso Premium</h3>
+            <p>Faça upgrade para anexar documentos e ter o preenchimento automático dos campos de dedução.</p>
+            <button class="btn-paywall-cta">Ver planos — a partir de R$ 19,90</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLUNA RESULTADO -->
+    <div class="col-result">
+      <div class="resultado-box locked" id="resultado-box">
+        <div class="card resultado-card" id="resultado-card">
+          <div class="card-title" id="resultado-card-title">Previsão de impostos</div>
+
+          <div class="resultado-main">
+            <div class="resultado-label" id="res-label">Imposto estimado</div>
+            <div class="resultado-valor" id="res-valor">R$ 0,00</div>
+            <div class="resultado-aliquota" id="res-aliquota">Alíquota efetiva: <strong>0%</strong></div>
+          </div>
+
+          <div id="res-breakdown"></div>
+
+          <div class="progress-container" id="res-progress" style="display:none">
+            <div class="progress-label">
+              <span>Imposto / Faturamento</span>
+              <span id="res-pct-label">0%</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="res-progress-fill" style="width:0%"></div>
+            </div>
+          </div>
+
+          <div id="res-faixas" class="faixas-section" style="display:none"></div>
+          <div id="res-comparativo" class="comparativo" style="display:none"></div>
+        </div>
+
+        <div class="aviso">
+          <strong>⚠️ Atenção:</strong> Estimativa com base nas tabelas de 2024. Para declaração oficial, consulte um contador ou a Receita Federal.
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ═══════════════════════════════════════════
+       MODAL PAYWALL
+  ═══════════════════════════════════════════ -->
+  <div class="modal-overlay" id="paywall-modal" onclick="closePaywallOutside(event)">
+    <div class="modal-box">
+      <button class="modal-close" onclick="closePaywall()">✕</button>
+
+      <div class="modal-header">
+        <div class="modal-icon">⚡</div>
+        <h2>Desbloqueie o <span>PrevIR Premium</span></h2>
+        <p>Análise de documentos, preenchimento automático e relatórios completos.</p>
+      </div>
+
+      <div class="plans-grid">
+        <!-- Plano Mensal -->
+        <div class="plan-card" onclick="selectPlan('mensal')" id="plan-mensal">
+          <div class="plan-name">Mensal</div>
+          <div class="plan-price">R$ 19<span>,90</span></div>
+          <div class="plan-period">por mês</div>
+          <ul class="plan-features">
+            <li>✓ Upload ilimitado de documentos</li>
+            <li>✓ Leitura de holerites e informes</li>
+            <li>✓ Preenchimento automático</li>
+            <li>✓ Exportar relatório PDF</li>
+            <li>✓ Histórico de simulações</li>
+          </ul>
+        </div>
+
+        <!-- Plano Anual (destaque) -->
+        <div class="plan-card featured" onclick="selectPlan('anual')" id="plan-anual">
+          <div class="plan-badge-best">Melhor custo</div>
+          <div class="plan-name">Anual</div>
+          <div class="plan-price">R$ 12<span>,90</span></div>
+          <div class="plan-period">por mês · cobrado anualmente</div>
+          <ul class="plan-features">
+            <li>✓ Tudo do Mensal</li>
+            <li>✓ Economia de R$ 84/ano</li>
+            <li>✓ Suporte prioritário</li>
+            <li>✓ Alertas de prazo da Receita</li>
+            <li>✓ Comparativo entre anos</li>
+          </ul>
+        </div>
+      </div>
+
+      <button class="btn-assinar" id="btn-assinar" onclick="simularPagamento()">
+        Assinar agora
+      </button>
+
+      <p class="modal-footnote">🔒 Pagamento seguro · Cancele a qualquer momento</p>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Input de arquivo oculto por tipo -->
+  <input type="file" id="file-input-typed" style="display:none"
+    accept=".pdf,.png,.jpg,.jpeg,.xml"
+    onchange="handleFileUploadTyped(event)" />
+
+  <script src="script.js"></script>
+</body>
+</html>
